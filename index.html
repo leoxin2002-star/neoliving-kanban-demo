@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neo Living — Project Kanban</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --bg-secondary: #1a1d27;
+      --bg-card: #1e2130;
+      --bg-column: #161925;
+      --border: #2a2f45;
+      --border-hover: #3d4466;
+      --text-primary: #e8eaf0;
+      --text-secondary: #8892b0;
+      --text-muted: #566080;
+      --accent: #4f7cff;
+      --accent-soft: rgba(79, 124, 255, 0.12);
+      --accent-glow: rgba(79, 124, 255, 0.25);
+      --success: #3ecf8e;
+      --warning: #f5a623;
+      --danger: #ff6b6b;
+      --purple: #b97cf3;
+      --teal: #36d9c8;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.4);
+      --shadow-card: 0 4px 20px rgba(0,0,0,0.3);
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* iOS Safari full-height fix */
+    html {
+      height: -webkit-fill-available;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text-primary);
+      height: 100vh;
+      height: -webkit-fill-available;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 60px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+
+    .logo-mark {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.2px;
+    }
+
+    .logo-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 400;
+      letter-spacing: 0.3px;
+    }
+
+    .header-stats {
+      display: flex;
+      gap: 20px;
+      margin-left: auto;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+      font-family: var(--font);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: #6b8fff;
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-card);
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    /* ── Board ── */
+    .board-wrapper {
+      flex: 1;
+      min-height: 0; /* critical: allows flex child to shrink in Safari */
+      overflow-x: auto;
+      overflow-y: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding: 20px 24px;
+    }
+
+    .board {
+      display: flex;
+      gap: 12px;
+      height: 100%;
+      min-height: 100%;
+      min-width: max-content;
+    }
+
+    /* ── Column ── */
+    .column {
+      width: 234px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-column);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .column.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), inset 0 0 30px var(--accent-soft);
+    }
+
+    .column-header {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .column-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .column-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .column-count {
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .column-indicator {
+      height: 3px;
+      border-radius: 2px;
+      margin-top: 6px;
+    }
+
+    .column-body {
+      flex: 1;
+      min-height: 0; /* critical for Safari flex overflow */
+      overflow-y: auto;
+      padding: 10px 10px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .column-body::-webkit-scrollbar { width: 4px; }
+    .column-body::-webkit-scrollbar-track { background: transparent; }
+    .column-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    .column-footer {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .add-card-btn {
+      width: 100%;
+      padding: 7px;
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 12px;
+      cursor: pointer;
+      font-family: var(--font);
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .add-card-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      cursor: grab;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+      position: relative;
+      user-select: none;
+    }
+
+    .card:hover {
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-card);
+    }
+
+    .card:active { cursor: grabbing; }
+
+    .card.dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+
+    .card-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+
+    .card-client {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+      line-height: 1.3;
+    }
+
+    .card-address {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .card-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .card-pill svg {
+      opacity: 0.7;
+    }
+
+    .card-assignee {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .days-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.2px;
+    }
+
+    .days-fresh  { background: rgba(62,207,142,0.12); color: var(--success); }
+    .days-normal { background: rgba(79,124,255,0.12); color: var(--accent); }
+    .days-warn   { background: rgba(245,166,35,0.12); color: var(--warning); }
+    .days-late   { background: rgba(255,107,107,0.12); color: var(--danger); }
+
+    .card-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 8px 0;
+    }
+
+    .drop-placeholder {
+      border: 2px dashed var(--accent);
+      background: var(--accent-soft);
+      border-radius: var(--radius-sm);
+      height: 80px;
+      flex-shrink: 0;
+    }
+
+    /* ── Column colours ── */
+    .col-lead       .column-indicator { background: #8892b0; }
+    .col-qualified  .column-indicator { background: #36d9c8; }
+    .col-contracted .column-indicator { background: #4f7cff; }
+    .col-engineering .column-indicator { background: #b97cf3; }
+    .col-council    .column-indicator { background: #f5a623; }
+    .col-manufacturing .column-indicator { background: #ff9d4d; }
+    .col-shipping   .column-indicator { background: #36b9d9; }
+    .col-siteprep   .column-indicator { background: #3ecf8e; }
+    .col-installation .column-indicator { background: #4fdf6e; }
+    .col-handover   .column-indicator { background: #f5d623; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      width: 460px;
+      max-width: 95vw;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      font-family: var(--font);
+      transition: all 0.15s;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input, select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-size: 13px;
+      color: var(--text-primary);
+      font-family: var(--font);
+      transition: border-color 0.15s;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    select option { background: var(--bg-secondary); }
+
+    .modal-footer {
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* ── Scrollbar ── */
+    .board-wrapper::-webkit-scrollbar { height: 6px; }
+    .board-wrapper::-webkit-scrollbar-track { background: var(--bg); }
+    .board-wrapper::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .board-wrapper::-webkit-scrollbar-thumb:hover { background: var(--border-hover); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--success);
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-card);
+      z-index: 200;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* ── Mobile / iPhone fixes ── */
+
+    /* Use dynamic viewport height where supported (avoids iOS Safari toolbar clipping) */
+    @supports (height: 100dvh) {
+      body { height: 100dvh; }
+      .board-wrapper { /* recalc handled by flex: 1 */ }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        height: 100vh;
+        height: -webkit-fill-available; /* iOS Safari: true available height */
+        overflow: hidden;
+      }
+
+      header {
+        padding: 8px 14px;
+        height: auto;
+        min-height: 52px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .logo-sub { display: none; }
+
+      .header-stats {
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 14px;
+        padding-bottom: 4px;
+      }
+
+      .header-actions { margin-left: auto; }
+
+      .btn {
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      .board-wrapper {
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        padding: 10px 12px;
+        /* Ensure it actually stretches to fill remaining space */
+        flex: 1;
+        min-height: 0;
+      }
+
+      /* On mobile, let board height be driven by content, not 100% of parent */
+      .board {
+        height: auto;
+        min-height: 420px;
+        align-items: flex-start;
+      }
+
+      /* Constrain column height so cards scroll inside the column */
+      .column {
+        width: 240px;
+        flex-shrink: 0;
+        max-height: calc(100vh - 130px);
+        max-height: calc(100dvh - 130px);
+      }
+
+      .column-body {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        max-height: calc(100vh - 230px);
+        max-height: calc(100dvh - 230px);
+      }
+
+      /* Slightly bigger touch targets for cards */
+      .card { padding: 13px; }
+      .card-client { font-size: 15px; }
+      .card-address { font-size: 12px; }
+
+      /* Modal full-width on mobile */
+      .modal {
+        width: 96vw;
+        max-height: 90vh;
+        overflow-y: auto;
+      }
+
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+
+      .form-group.full { grid-column: 1; }
+    }
+
+    /* Extra small screens (≤ 375px) */
+    @media (max-width: 375px) {
+      .column { width: 220px; }
+    }
+
+    /* ── Card context menu ── */
+    .ctx-menu {
+      display: none;
+      position: fixed;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px;
+      z-index: 150;
+      min-width: 140px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .ctx-menu.open { display: block; }
+
+    .ctx-item {
+      padding: 7px 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.1s;
+    }
+
+    .ctx-item:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .ctx-item.danger:hover {
+      background: rgba(255,107,107,0.1);
+      color: var(--danger);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-mark">NL</div>
+    <div>
+      <div class="logo-text">Neo Living</div>
+      <div class="logo-sub">Project Kanban</div>
+    </div>
+  </div>
+
+  <div class="header-stats" id="headerStats"></div>
+
+  <div class="header-actions">
+    <button class="btn btn-ghost" onclick="exportData()">⬇ Export</button>
+    <button class="btn btn-primary" onclick="openNewCardModal(null)">＋ New Project</button>
+  </div>
+</header>
+
+<div class="board-wrapper">
+  <div class="board" id="board"></div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modalTitle">New Project</span>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Client Name</label>
+          <input type="text" id="fClient" placeholder="e.g. Sarah Thompson" />
+        </div>
+        <div class="form-group">
+          <label>Product</label>
+          <select id="fProduct">
+            <option value="240 Series">240 Series</option>
+            <option value="270 Series">270 Series</option>
+            <option value="220 Series">220 Series</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Address</label>
+        <input type="text" id="fAddress" placeholder="e.g. 14 Ironbark Ct, Coomera QLD" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Assigned To</label>
+          <select id="fAssignee">
+            <option value="Jackson">Jackson</option>
+            <option value="Leo">Leo</option>
+            <option value="Marcus">Marcus</option>
+            <option value="Ethan">Ethan</option>
+            <option value="Dunn">Dunn</option>
+            <option value="David">David</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Stage</label>
+          <select id="fStage"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Days in Stage</label>
+          <input type="number" id="fDays" placeholder="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label>Value (AUD)</label>
+          <input type="text" id="fValue" placeholder="e.g. 320,000" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCard()">Save Project</button>
+    </div>
+  </div>
+</div>
+
+<!-- Context Menu -->
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" onclick="ctxEdit()">✏️ Edit</div>
+  <div class="ctx-item danger" onclick="ctxDelete()">🗑 Delete</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATA MODEL
+// ─────────────────────────────────────────────
+
+const COLUMNS = [
+  { id: 'lead',          label: 'Lead',           cls: 'col-lead',          desc: 'Initial enquiry' },
+  { id: 'qualified',     label: 'Qualified',      cls: 'col-qualified',     desc: 'Site visit done' },
+  { id: 'contracted',    label: 'Contracted',     cls: 'col-contracted',    desc: 'Contract signed' },
+  { id: 'engineering',   label: 'Engineering',    cls: 'col-engineering',   desc: 'Drawings in progress' },
+  { id: 'council',       label: 'Council Approval', cls: 'col-council',    desc: 'Plans lodged' },
+  { id: 'manufacturing', label: 'Manufacturing',  cls: 'col-manufacturing', desc: 'Factory build' },
+  { id: 'shipping',      label: 'Shipping',       cls: 'col-shipping',      desc: 'On the water' },
+  { id: 'siteprep',      label: 'Site Prep',      cls: 'col-siteprep',      desc: 'Slab & services' },
+  { id: 'installation',  label: 'Installation',   cls: 'col-installation',  desc: 'Delivered & installed' },
+  { id: 'handover',      label: 'Handover',       cls: 'col-handover',      desc: 'Final inspections' },
+];
+
+const ASSIGNEE_COLORS = {
+  Jackson: '#4f7cff',
+  Leo:     '#b97cf3',
+  Marcus:  '#36d9c8',
+  Ethan:   '#3ecf8e',
+  Dunn:    '#f5a623',
+  David:   '#ff6b6b',
+  Ben:     '#ff9d4d',
+};
+
+const DEFAULT_DATA = [
+  {
+    id: 'p1',
+    client: 'The Anderson Family',
+    address: '14 Ironbark Ct, Coomera QLD 4209',
+    product: '270 Series',
+    assignee: 'Jackson',
+    stage: 'lead',
+    days: 3,
+    value: '340,000',
+  },
+  {
+    id: 'p2',
+    client: 'Sarah & Tom Mitchell',
+    address: '7 Retreat Dr, Beaudesert QLD 4285',
+    product: '240 Series',
+    assignee: 'Jackson',
+    stage: 'qualified',
+    days: 9,
+    value: '290,000',
+  },
+  {
+    id: 'p3',
+    client: 'Robert Nguyen',
+    address: '22 Settlers Rise, Flagstone QLD 4280',
+    product: '240 Series',
+    assignee: 'Ethan',
+    stage: 'contracted',
+    days: 5,
+    value: '285,000',
+  },
+  {
+    id: 'p4',
+    client: 'Clarke Rural Holdings',
+    address: '88 Dunlop Rd, Canungra QLD 4275',
+    product: '270 Series',
+    assignee: 'Dunn',
+    stage: 'engineering',
+    days: 18,
+    value: '370,000',
+  },
+  {
+    id: 'p5',
+    client: 'Jessica & Liam Park',
+    address: '3 Palm Bvd, Pimpama QLD 4209',
+    product: '220 Series',
+    assignee: 'Ethan',
+    stage: 'council',
+    days: 34,
+    value: '255,000',
+  },
+  {
+    id: 'p6',
+    client: 'Goldfields Property Group',
+    address: '101 Commerce Dr, Yatala QLD 4207',
+    product: '270 Series',
+    assignee: 'David',
+    stage: 'manufacturing',
+    days: 47,
+    value: '720,000',
+  },
+  {
+    id: 'p7',
+    client: 'Brett & Kylie Thompson',
+    address: '9 Koala Ct, Tamborine Mountain QLD 4272',
+    product: '240 Series',
+    assignee: 'Ethan',
+    stage: 'shipping',
+    days: 22,
+    value: '295,000',
+  },
+];
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+
+let state = { cards: [] };
+let dragCard = null;
+let dragSourceCol = null;
+let editingCardId = null;
+let ctxCardId = null;
+let ctxColId = null; // for new card in col
+
+function loadState() {
+  const raw = localStorage.getItem('neoliving_kanban');
+  if (raw) {
+    try { state = JSON.parse(raw); return; } catch(e) {}
+  }
+  state = { cards: JSON.parse(JSON.stringify(DEFAULT_DATA)) };
+}
+
+function saveState() {
+  localStorage.setItem('neoliving_kanban', JSON.stringify(state));
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  COLUMNS.forEach(col => {
+    const cards = state.cards.filter(c => c.stage === col.id);
+    board.appendChild(buildColumn(col, cards));
+  });
+
+  updateStats();
+}
+
+function buildColumn(col, cards) {
+  const el = document.createElement('div');
+  el.className = `column ${col.cls}`;
+  el.dataset.col = col.id;
+
+  el.innerHTML = `
+    <div class="column-header">
+      <div class="column-title-row">
+        <span class="column-title">${col.label}</span>
+        <span class="column-count">${cards.length}</span>
+      </div>
+      <div class="column-indicator"></div>
+    </div>
+    <div class="column-body" data-col="${col.id}"></div>
+    <div class="column-footer">
+      <button class="add-card-btn" data-col="${col.id}">＋ Add project</button>
+    </div>
+  `;
+
+  const body = el.querySelector('.column-body');
+  cards.forEach(card => body.appendChild(buildCard(card)));
+
+  // Drag-over column
+  el.addEventListener('dragover', e => {
+    e.preventDefault();
+    el.classList.add('drag-over');
+    const after = getDragAfterElement(body, e.clientY);
+    const placeholder = document.querySelector('.drop-placeholder');
+    if (placeholder) placeholder.remove();
+    const ph = document.createElement('div');
+    ph.className = 'drop-placeholder';
+    if (!after) body.appendChild(ph);
+    else body.insertBefore(ph, after);
+  });
+
+  el.addEventListener('dragleave', e => {
+    if (!el.contains(e.relatedTarget)) {
+      el.classList.remove('drag-over');
+      const ph = document.querySelector('.drop-placeholder');
+      if (ph) ph.remove();
+    }
+  });
+
+  el.addEventListener('drop', e => {
+    e.preventDefault();
+    el.classList.remove('drag-over');
+    const ph = document.querySelector('.drop-placeholder');
+    if (ph) ph.remove();
+
+    if (!dragCard) return;
+
+    const targetCol = el.dataset.col;
+    const card = state.cards.find(c => c.id === dragCard);
+    if (!card) return;
+
+    const prevStage = card.stage;
+    card.stage = targetCol;
+    if (prevStage !== targetCol) card.days = 0;
+
+    saveState();
+    render();
+    showToast(`Moved to ${COLUMNS.find(c => c.id === targetCol).label}`);
+  });
+
+  el.querySelector('.add-card-btn').addEventListener('click', () => {
+    openNewCardModal(col.id);
+  });
+
+  return el;
+}
+
+function buildCard(card) {
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.draggable = true;
+  el.dataset.id = card.id;
+
+  const daysClass = card.days <= 7 ? 'days-fresh'
+                  : card.days <= 21 ? 'days-normal'
+                  : card.days <= 40 ? 'days-warn'
+                  : 'days-late';
+
+  const color = ASSIGNEE_COLORS[card.assignee] || '#8892b0';
+  const initials = card.assignee.substring(0, 2).toUpperCase();
+
+  const productColor = card.product === '270 Series' ? '#b97cf3'
+                     : card.product === '240 Series' ? '#4f7cff'
+                     : '#36d9c8';
+
+  el.innerHTML = `
+    <div class="card-tag" style="background:${productColor}1a;color:${productColor};">
+      <svg width="9" height="9" viewBox="0 0 12 12" fill="currentColor"><rect x="1" y="1" width="10" height="10" rx="2"/></svg>
+      ${card.product}
+    </div>
+    <div class="card-client">${escHtml(card.client)}</div>
+    <div class="card-address">${escHtml(card.address)}</div>
+    <div class="card-divider"></div>
+    <div class="card-meta">
+      <div class="card-row">
+        <div class="card-assignee">
+          <div class="avatar" style="background:${color}">${initials}</div>
+          <span>${escHtml(card.assignee)}</span>
+        </div>
+        <span class="days-badge ${daysClass}">${card.days}d</span>
+      </div>
+      ${card.value ? `
+      <div class="card-row">
+        <div class="card-pill">
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="currentColor"><path d="M6 1C3.24 1 1 3.24 1 6s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm.5 7.5V10h-1V8.49c-.63-.12-1.2-.5-1.5-1.09l.89-.36c.21.44.63.73 1.11.73.57 0 1-.38 1-.83 0-.44-.32-.71-1.04-.93C4.86 5.7 4 5.19 4 4.17c0-.79.57-1.45 1.5-1.63V1.5h1v1.04c.6.12 1.1.5 1.38 1.06l-.87.37C6.84 3.58 6.43 3.3 6 3.3c-.5 0-.9.32-.9.74 0 .41.32.64 1.08.88C7.23 5.2 8 5.74 8 6.83c0 .88-.59 1.57-1.5 1.67z"/></svg>
+          $${escHtml(card.value)}
+        </div>
+      </div>` : ''}
+    </div>
+  `;
+
+  // Drag
+  el.addEventListener('dragstart', e => {
+    dragCard = card.id;
+    dragSourceCol = card.stage;
+    setTimeout(() => el.classList.add('dragging'), 0);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+
+  el.addEventListener('dragend', () => {
+    dragCard = null;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.drag-over').forEach(c => c.classList.remove('drag-over'));
+    const ph = document.querySelector('.drop-placeholder');
+    if (ph) ph.remove();
+  });
+
+  // Right-click
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    ctxCardId = card.id;
+    showCtxMenu(e.clientX, e.clientY);
+  });
+
+  // Double-click to edit
+  el.addEventListener('dblclick', () => {
+    openEditCardModal(card.id);
+  });
+
+  return el;
+}
+
+function getDragAfterElement(container, y) {
+  const els = [...container.querySelectorAll('.card:not(.dragging)')];
+  return els.reduce((closest, child) => {
+    const box = child.getBoundingClientRect();
+    const offset = y - box.top - box.height / 2;
+    if (offset < 0 && offset > closest.offset) return { offset, element: child };
+    return closest;
+  }, { offset: Number.NEGATIVE_INFINITY }).element;
+}
+
+// ─────────────────────────────────────────────
+// STATS
+// ─────────────────────────────────────────────
+
+function updateStats() {
+  const total = state.cards.length;
+  const active = state.cards.filter(c => !['lead','handover'].includes(c.stage)).length;
+  const valueStr = state.cards
+    .filter(c => c.value)
+    .reduce((sum, c) => sum + parseFloat((c.value||'0').replace(/[^0-9.]/g,'')), 0);
+
+  const fmt = v => v >= 1e6 ? `$${(v/1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v/1e3).toFixed(0)}k` : `$${v}`;
+
+  document.getElementById('headerStats').innerHTML = `
+    <div class="stat"><div class="stat-value">${total}</div><div class="stat-label">Projects</div></div>
+    <div class="stat"><div class="stat-value">${active}</div><div class="stat-label">Active</div></div>
+    <div class="stat"><div class="stat-value">${fmt(valueStr)}</div><div class="stat-label">Pipeline</div></div>
+  `;
+}
+
+// ─────────────────────────────────────────────
+// MODAL
+// ─────────────────────────────────────────────
+
+function populateStageSelect(selectedId) {
+  const sel = document.getElementById('fStage');
+  sel.innerHTML = COLUMNS.map(c =>
+    `<option value="${c.id}" ${c.id === selectedId ? 'selected' : ''}>${c.label}</option>`
+  ).join('');
+}
+
+function openNewCardModal(colId) {
+  editingCardId = null;
+  document.getElementById('modalTitle').textContent = 'New Project';
+  document.getElementById('fClient').value = '';
+  document.getElementById('fAddress').value = '';
+  document.getElementById('fProduct').value = '240 Series';
+  document.getElementById('fAssignee').value = 'Jackson';
+  document.getElementById('fDays').value = '0';
+  document.getElementById('fValue').value = '';
+  populateStageSelect(colId || 'lead');
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fClient').focus(), 100);
+}
+
+function openEditCardModal(id) {
+  const card = state.cards.find(c => c.id === id);
+  if (!card) return;
+  editingCardId = id;
+  document.getElementById('modalTitle').textContent = 'Edit Project';
+  document.getElementById('fClient').value = card.client;
+  document.getElementById('fAddress').value = card.address;
+  document.getElementById('fProduct').value = card.product;
+  document.getElementById('fAssignee').value = card.assignee;
+  document.getElementById('fDays').value = card.days;
+  document.getElementById('fValue').value = card.value || '';
+  populateStageSelect(card.stage);
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('fClient').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingCardId = null;
+}
+
+function saveCard() {
+  const client = document.getElementById('fClient').value.trim();
+  if (!client) { document.getElementById('fClient').focus(); return; }
+
+  const data = {
+    client,
+    address:  document.getElementById('fAddress').value.trim(),
+    product:  document.getElementById('fProduct').value,
+    assignee: document.getElementById('fAssignee').value,
+    stage:    document.getElementById('fStage').value,
+    days:     parseInt(document.getElementById('fDays').value) || 0,
+    value:    document.getElementById('fValue').value.trim(),
+  };
+
+  if (editingCardId) {
+    const idx = state.cards.findIndex(c => c.id === editingCardId);
+    if (idx !== -1) state.cards[idx] = { ...state.cards[idx], ...data };
+    showToast('Project updated');
+  } else {
+    state.cards.push({ id: `p${Date.now()}`, ...data });
+    showToast('Project added');
+  }
+
+  saveState();
+  closeModal();
+  render();
+}
+
+// ─────────────────────────────────────────────
+// CONTEXT MENU
+// ─────────────────────────────────────────────
+
+function showCtxMenu(x, y) {
+  const menu = document.getElementById('ctxMenu');
+  menu.style.left = `${Math.min(x, window.innerWidth - 160)}px`;
+  menu.style.top  = `${Math.min(y, window.innerHeight - 90)}px`;
+  menu.classList.add('open');
+}
+
+function hideCtxMenu() {
+  document.getElementById('ctxMenu').classList.remove('open');
+}
+
+function ctxEdit() {
+  hideCtxMenu();
+  if (ctxCardId) openEditCardModal(ctxCardId);
+}
+
+function ctxDelete() {
+  hideCtxMenu();
+  if (!ctxCardId) return;
+  const card = state.cards.find(c => c.id === ctxCardId);
+  if (card && confirm(`Delete "${card.client}"?`)) {
+    state.cards = state.cards.filter(c => c.id !== ctxCardId);
+    saveState();
+    render();
+    showToast('Project deleted');
+  }
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#ctxMenu')) hideCtxMenu();
+});
+
+// ─────────────────────────────────────────────
+// TOAST
+// ─────────────────────────────────────────────
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ─────────────────────────────────────────────
+// EXPORT
+// ─────────────────────────────────────────────
+
+function exportData() {
+  const json = JSON.stringify(state, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url  = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `neoliving-kanban-${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('Exported JSON');
+}
+
+// ─────────────────────────────────────────────
+// KEYBOARD
+// ─────────────────────────────────────────────
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.key === 'Enter') && document.getElementById('modalOverlay').classList.contains('open')) {
+    if (e.target.tagName !== 'BUTTON') saveCard();
+  }
+});
+
+// Close modal on overlay click
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+});
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+
+loadState();
+render();
+</script>
+</body>
+</html>
